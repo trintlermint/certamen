@@ -36,8 +36,15 @@ target_link_libraries(certamen
   PRIVATE ftxui::screen ftxui::dom ftxui::component
   PRIVATE yaml-cpp
   PRIVATE ssh
-  PRIVATE util
 )
+
+if(WIN32)
+  # ws2_32 for select()/fd_set used by the ConPTY bridge; ConPTY itself is in kernel32.
+  target_link_libraries(certamen PRIVATE ws2_32)
+else()
+  # libutil provides forkpty(); not present on Windows.
+  target_link_libraries(certamen PRIVATE util)
+endif()
 
 set_target_properties(certamen PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
