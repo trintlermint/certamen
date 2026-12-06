@@ -1,38 +1,67 @@
 #include "serve.hpp"
 
+#if defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+
+#if defined(_WIN32)
+  #ifndef _WIN32_WINNT
+  #define _WIN32_WINNT 0x0A00
+  #endif
+  #ifndef NTDDI_VERSION
+  #define NTDDI_VERSION 0x0A000006   // NTDDI_WIN10_RS5. ConPTY needs this version.
+  #endif
+  #ifndef WIN32_LEAN_AND_MEAN
+  #define WIN32_LEAN_AND_MEAN
+  #endif
+  #ifndef NOMINMAX
+  #define NOMINMAX
+  #endif
+  #include <winsock2.h>   // winsock2.h before windows.h
+  #include <windows.h>
+  #include <io.h>
+#endif
 
 #include <libssh/libssh.h>
 #include <libssh/server.h>
 #include <libssh/callbacks.h>
 
+#include <atomic>
 #include <chrono>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <cwchar>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
-#include <sys/ioctl.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#include <poll.h>
-#include <fcntl.h>
-#include <errno.h>
+#include <thread>
+#include <vector>
 
-#if defined(__linux__)
-  #include <pty.h>
-#elif defined(__APPLE__)
-  #include <util.h>   // openpty on macOS
-#else
-  // windows: no pty.h/openpty path in this implementation yet
+#if !defined(_WIN32)
+  #include <sys/ioctl.h>
+  #include <sys/wait.h>
+  #include <unistd.h>
+  #include <poll.h>
+  #include <fcntl.h>
+  #include <errno.h>
+  #if defined(__linux__)
+    #include <pty.h>
+  #elif defined(__APPLE__)
+    #include <util.h>           // openpty
+    #include <mach-o/dyld.h>    // _NSGetExecutablePath
+  #endif
 #endif
+
 static volatile sig_atomic_t g_running = 1;
 
+#if !defined(_WIN32)
 static void sighandler(int) { g_running = 0; }
+#endif
 
 static std::string timestamp()
 {
@@ -51,6 +80,57 @@ static void log_info(const std::string& msg)
 static void log_err(const std::string& msg)
 {
     std::cerr << "[" << timestamp() << "] ERRO: " << msg << "\n" << std::flush;
+}
+
+static std::string current_executable_path()
+{
+#if defined(_WIN32)
+    std::wstring buf(MAX_PATH, L'\0');
+    for (;;)
+    {
+        DWORD n = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+        if (n == 0) return "certamen.exe";
+        if (n < buf.size()) { buf.resize(n); break; }
+        buf.resize(buf.size() * 2);
+    }
+    int len = WideCharToMultiByte(CP_UTF8, 0, buf.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string out(len > 0 ? len - 1 : 0, '\0');
+    if (len > 0)
+        WideCharToMultiByte(CP_UTF8, 0, buf.c_str(), -1, out.data(), len, nullptr, nullptr);
+    return out;
+#elif defined(__APPLE__)
+    uint32_t sz = 0;
+    _NSGetExecutablePath(nullptr, &sz);
+    std::string buf(sz, '\0');
+    if (_NSGetExecutablePath(buf.data(), &sz) != 0) return "certamen";
+    buf.resize(std::strlen(buf.c_str()));
+    std::error_code ec;
+    auto canonical = std::filesystem::weakly_canonical(buf, ec);
+    return ec ? buf : canonical.string();
+#else
+    return std::filesystem::read_symlink("/proc/self/exe").string();
+#endif
+}
+
+static std::string create_metrics_file()
+{
+#if defined(_WIN32)
+    wchar_t dir[MAX_PATH];
+    DWORD dn = GetTempPathW(MAX_PATH, dir);
+    if (dn == 0 || dn > MAX_PATH) return "";
+    wchar_t file[MAX_PATH];
+    if (GetTempFileNameW(dir, L"cert", 0, file) == 0) return "";
+    int len = WideCharToMultiByte(CP_UTF8, 0, file, -1, nullptr, 0, nullptr, nullptr);
+    std::string out(len > 0 ? len - 1 : 0, '\0');
+    if (len > 0)
+        WideCharToMultiByte(CP_UTF8, 0, file, -1, out.data(), len, nullptr, nullptr);
+    return out;
+#else
+    char tmpl[] = "/tmp/certamen_metrics_XXXXXX";
+    int fd = mkstemp(tmpl);
+    if (fd >= 0) close(fd);
+    return std::string(tmpl);
+#endif
 }
 
 static bool ensure_host_key(const std::string& path)
