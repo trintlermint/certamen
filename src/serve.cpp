@@ -797,6 +797,14 @@ static void handle_client(ssh_session session,
     log_info("Disconnected: " + client_user);
 }
 
+#if defined(_WIN32)
+static BOOL WINAPI win_ctrl_handler(DWORD)
+{
+    g_running = 0;
+    return FALSE;   // Let the default handler stop the process.
+}
+#endif
+
 int serve_main(int port,
                const std::string& password,
                const std::vector<std::string>& quiz_files,
@@ -806,7 +814,7 @@ int serve_main(int port,
     if (!ensure_host_key(host_key_path))
         return 1;
 
-    std::string self_path = std::filesystem::read_symlink("/proc/self/exe").string();
+    std::string self_path = current_executable_path();
 
     ssh_bind sshbind = ssh_bind_new();
     if (!sshbind)
@@ -835,18 +843,21 @@ int serve_main(int port,
     for (const auto& f : quiz_files)
         log_info("  Quiz: " + f);
 
-    // Use sigaction without SA_RESTART
-    // => accept() ret EINTR 
-    // on signal
+#if defined(_WIN32)
+    WSADATA wsadata;
+    WSAStartup(MAKEWORD(2, 2), &wsadata);
+    SetConsoleCtrlHandler(win_ctrl_handler, TRUE);
+    static std::atomic<int> active_clients{0};
+#else
     struct sigaction sa{};
     sa.sa_handler = sighandler;
     sigemptyset(&sa.sa_mask);
     sa.sa_flags = 0;
     sigaction(SIGINT, &sa, nullptr);
     sigaction(SIGTERM, &sa, nullptr);
-    signal(SIGCHLD, SIG_IGN);
 
     int active_clients = 0;
+#endif
 
     while (g_running)
     {
@@ -863,9 +874,10 @@ int serve_main(int port,
             continue;
         }
 
-        // death to the masses!
+#if !defined(_WIN32)
         while (waitpid(-1, nullptr, WNOHANG) > 0)
             --active_clients;
+#endif
 
         if (max_clients > 0 && active_clients >= max_clients)
         {
@@ -879,6 +891,27 @@ int serve_main(int port,
         log_info("Connection accepted (" + std::to_string(active_clients + 1) + "/" +
                  std::to_string(max_clients) + ")");
 
+#if defined(_WIN32)
+        // windows has no fork(), each client runs on its own thread
+        ++active_clients;
+        std::thread([session, password, quiz_files, self_path]() {
+            try
+            {
+                handle_client(session, password, quiz_files, self_path);
+            }
+            catch (const std::exception& e)
+            {
+                log_err(std::string("Client thread error: ") + e.what());
+            }
+            catch (...)
+            {
+                log_err("Client thread error.");
+            }
+            ssh_disconnect(session);
+            ssh_free(session);
+            --active_clients;
+        }).detach();
+#else
         pid_t pid = fork();
         if (pid == 0)
         {
@@ -897,12 +930,15 @@ int serve_main(int port,
         else
         {
             ++active_clients;
-            // P must not disconnect; child owns the session fd
             ssh_free(session);
         }
+#endif
     }
 
     log_info("Shutting down.");
+#if defined(_WIN32)
+    WSACleanup();
+#endif
     ssh_bind_free(sshbind);
     return 0;
 }
