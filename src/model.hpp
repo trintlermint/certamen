@@ -30,6 +30,8 @@ struct QuizFile
 {
     std::string name;
     std::string author;
+    bool randomise = false;
+    std::optional<int> default_answer; // index used when a question omits 'answer'
     std::vector<Question> questions;
 };
 

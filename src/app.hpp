@@ -234,6 +234,7 @@ struct AppState
             {
                 quiz_name   = loaded_files[0].name;
                 quiz_author = loaded_files[0].author;
+                randomise   = quiz.randomise;
             }
 
             status_message = "Loaded " + std::to_string(num_loaded) + " questions from " + path + ".";
