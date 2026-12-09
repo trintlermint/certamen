@@ -42,8 +42,7 @@ jobs:
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgDirectory: '${{ runner.workspace }}/b/vcpkg'
-          vcpkgGitCommitId: '26c51502faedb3a63661f8082e4ea81b0fa98e34'
-          appendedCacheKey: ${{ hashFiles('vcpkg.json', 'CMakeLists.txt', 'CMakePresets.json') }}
+          vcpkgGitCommitId: '9eec002df1cd109f8f104cd966a763daf9751489'
 
       # Configure
       - name: Configure (Ubuntu)
