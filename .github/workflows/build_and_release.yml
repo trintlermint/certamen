@@ -86,12 +86,7 @@ jobs:
         uses: lukka/run-vcpkg@v11
         with:
           vcpkgDirectory: '${{ github.workspace }}/vcpkg'
-          vcpkgGitCommitId: '26c51502faedb3a63661f8082e4ea81b0fa98e34'
-
-      - name: Install deps with vcpkg
-        shell: pwsh
-        run: |
-          & "${{ github.workspace }}\vcpkg\vcpkg.exe" install yaml-cpp:x64-windows libssh:x64-windows
+          vcpkgGitCommitId: '9eec002df1cd109f8f104cd966a763daf9751489'
 
       - name: Configure
         shell: pwsh
