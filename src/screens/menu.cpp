@@ -91,16 +91,19 @@ ftxui::Component make_menu_screen(AppState& state)
                 state.current_screen = state.route_to(AppScreen::SET_METADATA);
                 if (state.current_screen == AppScreen::SET_METADATA)
                 {
+                    state.status_message.clear();
                     if (state.target_file >= 0 && state.target_file < static_cast<int>(state.loaded_files.size()))
                     {
                         auto& lf = state.loaded_files[state.target_file];
                         state.meta_name_text = lf.name;
                         state.meta_author_text = lf.author;
+                        state.meta_grade_text = lf.grade;
                     }
                     else
                     {
                         state.meta_name_text = state.quiz_name;
                         state.meta_author_text = state.quiz_author;
+                        state.meta_grade_text = state.quiz_grade;
                     }
                 }
                 break;

@@ -28,6 +28,8 @@ ftxui::Component make_pick_file_screen(AppState& state)
                 auto& lf = state.loaded_files[state.target_file];
                 state.meta_name_text = lf.name;
                 state.meta_author_text = lf.author;
+                state.meta_grade_text = lf.grade;
+                state.status_message.clear();
             }
             if (state.pick_file_then == AppScreen::SAVE_CONFIRM)
                 state.compute_diff(state.target_file);
