@@ -623,6 +623,8 @@ int run_cli(const std::vector<std::string>& files)
             cf.quiz     = load_quiz(path);
             cf.saved    = cf.quiz;
             std::cout << "Loaded " << cf.quiz.questions.size() << " questions from " << path << ".\n";
+            if (state.files.empty())
+                state.randomise = cf.quiz.randomise;
             state.files.push_back(std::move(cf));
         }
         catch (const std::exception& e)

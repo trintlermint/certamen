@@ -31,6 +31,8 @@ struct QuizFile
     std::string name;
     std::string author;
     std::string grade; // expression in s (score) and n (questions), e.g. "1 + 9 * s / n"
+    bool randomise = false;
+    std::optional<int> default_answer;
     std::vector<Question> questions;
 };
 
