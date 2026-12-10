@@ -301,11 +301,16 @@ questions:
     ...
 ```
 
-- `question`, `choices` >= 2, and `answer` are required. `code` and `explain`
+- `question`, `choices` >= 2, and `answer` are required. `answer` may be omitted
+  per question when a top-level `default-answer` is set. `code` and `explain`
   are optional.
 - `answer` is a _0-based_ index into `choices`. The TUI displays 1-based
   numbering to the player.
 - `name`, `author` are optional and are metadata only at the start of the file
+- `randomise` is an optional top-level boolean; when `true`, question and answer
+  order are shuffled at startup (the same effect as pressing `r`). Defaults to off.
+- `default-answer` is an optional top-level _0-based_ index used as the `answer`
+  for any question that omits one; a question's own `answer` still overrides it.
 - `language` is an optional field for syntax highlight hinting (e.g.
   `language: haskell`) (see `syntax.cpp` for what has been implemented thus
   far).
