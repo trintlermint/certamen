@@ -1,4 +1,6 @@
 #include "model.hpp"
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <stdexcept>
 #include <yaml-cpp/yaml.h>
@@ -12,6 +14,92 @@ std::optional<std::string> validate_question(const Question& q)
     if (q.answer < 0 || q.answer >= static_cast<int>(q.choices.size()))
         return std::string("Answer provided is out of range of the number of choices provided.");
     return std::nullopt;
+}
+
+// recursive descent over + - * / ( ) max min, numbers, s and n
+struct GradeParser
+{
+    const std::string& src;
+    std::size_t pos;
+    double s, n;
+
+    char peek()
+    {
+        while (pos < src.size() && src[pos] == ' ') ++pos;
+        return pos < src.size() ? src[pos] : '\0';
+    }
+
+    double expr()
+    {
+        double v = term();
+        for (char c; (c = peek()) == '+' || c == '-';)
+        {
+            ++pos;
+            v = (c == '+') ? v + term() : v - term();
+        }
+        return v;
+    }
+
+    double term()
+    {
+        double v = factor();
+        for (char c; (c = peek()) == '*' || c == '/';)
+        {
+            ++pos;
+            v = (c == '*') ? v * factor() : v / factor();
+        }
+        return v;
+    }
+
+    double factor()
+    {
+        char c = peek();
+        if (c == '-') { ++pos; return -factor(); }
+        if (src.compare(pos, 4, "max(") == 0 || src.compare(pos, 4, "min(") == 0)
+        {
+            bool is_max = src[pos + 1] == 'a';
+            pos += 4;
+            double a = expr();
+            if (peek() != ',') throw std::runtime_error("missing ,");
+            ++pos;
+            double b = expr();
+            if (peek() != ')') throw std::runtime_error("missing )");
+            ++pos;
+            return is_max ? std::max(a, b) : std::min(a, b);
+        }
+        if (c == 's' || c == 'n') { ++pos; return c == 's' ? s : n; }
+        if (c == '(')
+        {
+            ++pos;
+            double v = expr();
+            if (peek() != ')') throw std::runtime_error("missing )");
+            ++pos;
+            return v;
+        }
+        std::size_t used = 0;
+        double v = std::stod(src.substr(pos), &used);
+        pos += used;
+        return v;
+    }
+};
+
+std::optional<double> eval_grade(const std::string& expr, double s, double n)
+{
+    try
+    {
+        GradeParser p{expr, 0, s, n};
+        double v = p.expr();
+        if (p.peek() != '\0' || !std::isfinite(v)) return std::nullopt;
+        return v;
+    }
+    catch (const std::exception&) { return std::nullopt; }
+}
+
+std::optional<std::string> validate_grade(const std::string& expr)
+{
+    if (expr.empty() || eval_grade(expr, 0, 1))
+        return std::nullopt;
+    return std::string("Grade must be a formula of s, n, numbers, + - * / ( ), max(a, b) and min(a, b).");
 }
 
 static std::vector<Question> parse_question_sequence(const std::optional<int>& default_answer, const YAML::Node& seq)
@@ -78,12 +166,15 @@ QuizFile load_quiz(const std::string& filename)
     if (!root.IsMap())
     {
         throw std::runtime_error(
-            "YAML must be a map with 'questions' (and optionally 'name', 'author')."
+            "YAML must be a map with 'questions' (and optionally 'name', 'author', 'grade')."
             " See example_quiz.yaml.");
     }
 
     if (root["name"])   quiz.name   = root["name"].as<std::string>();
     if (root["author"]) quiz.author = root["author"].as<std::string>();
+    if (root["grade"])  quiz.grade  = root["grade"].as<std::string>();
+    if (auto err = validate_grade(quiz.grade))
+        throw std::runtime_error(*err);
     if (root["randomise"]) quiz.randomise = root["randomise"].as<bool>();
     if (root["default-answer"])
     {
@@ -141,6 +232,8 @@ void save_quiz(const QuizFile& quiz, const std::string& filename)
     out << YAML::BeginMap;
     out << YAML::Key << "name"   << YAML::Value << quiz.name;
     out << YAML::Key << "author" << YAML::Value << quiz.author;
+    if (!quiz.grade.empty())
+        out << YAML::Key << "grade" << YAML::Value << quiz.grade;
     if (quiz.default_answer)
     {
         out << YAML::Key << "default-answer" << YAML::Value << *quiz.default_answer;

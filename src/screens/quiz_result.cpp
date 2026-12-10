@@ -36,6 +36,10 @@ ftxui::Component make_quiz_result_screen(AppState& state)
                           : pct >= 40.0 ? Color::Yellow
                           : Color::RedLight;
 
+        auto grade = eval_grade(state.quiz_grade, state.quiz_score, total);
+        std::ostringstream grade_str;
+        if (grade) grade_str << "Grade: " << std::fixed << std::setprecision(2) << *grade;
+
         float gauge_val = total > 0
             ? static_cast<float>(state.quiz_score) / static_cast<float>(total)
             : 0.0f;
@@ -55,6 +59,7 @@ ftxui::Component make_quiz_result_screen(AppState& state)
                 filler(),
             }),
             text(""),
+            grade ? vbox({text(grade_str.str()) | bold | center, text("")}) : emptyElement(),
             gauge(gauge_val) | color(score_color),
             text(""),
             separator() | color(Color::GrayDark),

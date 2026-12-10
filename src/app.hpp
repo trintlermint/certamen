@@ -34,9 +34,11 @@ struct LoadedFile
     std::string canonical_path;
     std::string name;
     std::string author;
+    std::string grade;
     std::vector<Question> saved_questions;
     std::string saved_name;
     std::string saved_author;
+    std::string saved_grade;
 };
 
 struct AppState
@@ -46,6 +48,7 @@ struct AppState
     std::string status_message;
     std::string quiz_name;
     std::string quiz_author;
+    std::string quiz_grade;
 
     std::vector<LoadedFile> loaded_files;
 
@@ -87,6 +90,7 @@ struct AppState
 
     std::string meta_name_text;
     std::string meta_author_text;
+    std::string meta_grade_text;
 
     // file picker
     int target_file = 0;
@@ -157,6 +161,7 @@ struct AppState
         QuizFile qf;
         qf.name   = (target_file == 0) ? quiz_name   : lf.name;
         qf.author = (target_file == 0) ? quiz_author : lf.author;
+        qf.grade  = (target_file == 0) ? quiz_grade  : lf.grade;
 
         for (const auto& q : questions)
             if (q.source_file == target_file)
@@ -166,6 +171,7 @@ struct AppState
         lf.saved_questions = qf.questions;
         lf.saved_name      = qf.name;
         lf.saved_author    = qf.author;
+        lf.saved_grade     = qf.grade;
         status_message = "Saved " + lf.filename + ".";
     }
 
@@ -175,7 +181,8 @@ struct AppState
         {
             const auto& lf = loaded_files[i];
 
-            if (i == 0 && (quiz_name != lf.saved_name || quiz_author != lf.saved_author))
+            if (i == 0 && (quiz_name != lf.saved_name || quiz_author != lf.saved_author
+                           || quiz_grade != lf.saved_grade))
                 return true;
 
             std::vector<Question> current;
@@ -220,6 +227,8 @@ struct AppState
             lf.author       = quiz.author;
             lf.saved_name   = quiz.name;
             lf.saved_author = quiz.author;
+            lf.grade        = quiz.grade;
+            lf.saved_grade  = quiz.grade;
 
             for (auto& q : quiz.questions)
             {
@@ -234,6 +243,7 @@ struct AppState
             {
                 quiz_name   = loaded_files[0].name;
                 quiz_author = loaded_files[0].author;
+                quiz_grade  = loaded_files[0].grade;
                 randomise   = quiz.randomise;
             }
 
@@ -268,11 +278,13 @@ struct AppState
         {
             quiz_name   = loaded_files[0].name;
             quiz_author = loaded_files[0].author;
+            quiz_grade  = loaded_files[0].grade;
         }
         else
         {
             quiz_name.clear();
             quiz_author.clear();
+            quiz_grade.clear();
         }
 
         status_message = "Unloaded " + removed_name + ".";
@@ -294,6 +306,7 @@ struct AppState
             QuizFile qf;
             qf.name   = (i == 0) ? quiz_name   : lf.name;
             qf.author = (i == 0) ? quiz_author : lf.author;
+            qf.grade  = (i == 0) ? quiz_grade  : lf.grade;
 
             for (const auto& q : questions)
                 if (q.source_file == i)
@@ -304,6 +317,7 @@ struct AppState
             lf.saved_questions = qf.questions;
             lf.saved_name      = qf.name;
             lf.saved_author    = qf.author;
+            lf.saved_grade     = qf.grade;
         }
 
         status_message = "Saved " + std::to_string(loaded_files.size()) + (loaded_files.size() == 1 ? " file." : " files.");
@@ -392,6 +406,8 @@ struct AppState
                     diff_lines.push_back("[~] Name: \"" + lf.saved_name + "\" -> \"" + quiz_name + "\"");
                 if (quiz_author != lf.saved_author)
                     diff_lines.push_back("[~] Author: \"" + lf.saved_author + "\" -> \"" + quiz_author + "\"");
+                if (quiz_grade != lf.saved_grade)
+                    diff_lines.push_back("[~] Grade: \"" + lf.saved_grade + "\" -> \"" + quiz_grade + "\"");
             }
 
             std::vector<Question> current;

@@ -154,7 +154,7 @@ ftxui::Component make_quiz_screen(AppState& state)
             header_lines.push_back(separator() | color(Color::GrayDark));
         }
 
-        auto header = hbox({
+        Elements score_row = {
             text(" Q") | dim,
             text(std::to_string(idx + 1)) | bold | color(Color::Cyan),
             text("/" + std::to_string(total)) | dim,
@@ -162,7 +162,16 @@ ftxui::Component make_quiz_screen(AppState& state)
             text(std::to_string(state.quiz_score)) | bold | color(Color::Green),
             text("/" + std::to_string(total)) | dim,
             text(" (" + format_pct(state.quiz_score, total) + ") ") | dim,
-        });
+        };
+        int answered = idx + (state.quiz_answered ? 1 : 0);
+        if (auto grade = eval_grade(state.quiz_grade, state.quiz_score, answered))
+        {
+            std::ostringstream grade_str;
+            grade_str << std::fixed << std::setprecision(2) << *grade;
+            score_row.push_back(text("Grade ") | dim);
+            score_row.push_back(text(grade_str.str() + " ") | bold);
+        }
+        auto header = hbox(std::move(score_row));
 
         if (idx > 0)
         {

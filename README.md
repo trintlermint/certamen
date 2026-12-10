@@ -215,7 +215,8 @@ The TUI (when opened using `certamen`) presents a menu with keyboard (j/k),
 5. _Edit Choice_; update the text contents of a selected question's choice.
 6. _List Questions_; browse all questions with toggleable answers, code, and
    explanations
-7. _Set Author and Name_; set metadata describing the author/name.
+7. _Set Author and Name_; set metadata describing the author/name and the
+   grade formula.
 8. _Save_; Save all changes and view diffs.
 9. _Load Quiz File_; (Un)load quiz .yaml files into the current session.
 
@@ -277,6 +278,7 @@ is nested inside `questions`:
 ```yaml
 name: Certamen DEMO
 author: trintlermint
+grade: 1 + 9 * s / n
 questions:
   - question: Which of the Haskell functions below can calculate the Euclidean norm sqrt(a^2 + b^2)?
     code: |
@@ -307,6 +309,9 @@ questions:
 - `answer` is a _0-based_ index into `choices`. The TUI displays 1-based
   numbering to the player.
 - `name`, `author` are optional and are metadata only at the start of the file
+- `grade` is an optional formula shown on the result screen, written in `s`
+  (score) and `n` (number of questions) with `+ - * /`, parentheses,
+  `max(a, b)` and `min(a, b)`, e.g. `max(1 + 9 * (s - n/4) / (n - n/4), 1)`. Without it, only the standard `s / n` is shown.
 - `randomise` is an optional top-level boolean; when `true`, question and answer
   order are shuffled at startup (the same effect as pressing `r`). Defaults to off.
 - `default-answer` is an optional top-level _0-based_ index used as the `answer`

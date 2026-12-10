@@ -30,12 +30,15 @@ struct QuizFile
 {
     std::string name;
     std::string author;
+    std::string grade; // expression in s (score) and n (questions), e.g. "1 + 9 * s / n"
     bool randomise = false;
     std::optional<int> default_answer;
     std::vector<Question> questions;
 };
 
 std::optional<std::string> validate_question(const Question& q);
+std::optional<double> eval_grade(const std::string& expr, double s, double n);
+std::optional<std::string> validate_grade(const std::string& expr);
 QuizFile load_quiz(const std::string& filename);
 void save_quiz(const QuizFile& quiz, const std::string& filename);
 
