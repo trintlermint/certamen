@@ -23,10 +23,10 @@ documenting the development process for this project.
 
 #### Releases
 
-[![AUR version](https://img.shields.io/aur/version/certamen)](https://aur.archlinux.org/packages/certamen)
+[![AUR](https://img.shields.io/aur/version/certamen)](https://aur.archlinux.org/packages/certamen)
 [![Release](https://img.shields.io/github/v/release/trintlermint/certamen?label=linux&color=success)](https://github.com/trintlermint/certamen/releases/latest)
 [![Release](https://img.shields.io/github/v/release/trintlermint/certamen?label=macOS&color=success)](https://github.com/trintlermint/certamen/releases/latest)
-[![Windows CI](https://img.shields.io/badge/windows-CI%20failing%20%28incompatible%29-red)](https://github.com/trintlermint/certamen/actions)
+[![Release](https://img.shields.io/github/v/release/trintlermint/certamen?label=windows&color=success)](https://github.com/trintlermint/certamen/releases/latest)
 
 #### Notes
 
@@ -405,4 +405,3 @@ thank you [Wikipedia](https://en.wikipedia.org/wiki/Certamen).
   <source media="(prefers-color-scheme: light)" srcset="https://brainmade.org/black-logo.png">
   <img alt="Brainmade logo" src="https://brainmade.org/black-logo.png">
 </picture>
-MIT; See [LICENSE.md](LICENSE). Copyright 2026 Niladri Adhikary.
