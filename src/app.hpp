@@ -42,7 +42,7 @@ struct LoadedFile
 struct AppState
 {
     std::vector<Question> questions;
-    bool randomise = true;
+    bool randomise = false;
     std::string status_message;
     std::string quiz_name;
     std::string quiz_author;
@@ -234,6 +234,7 @@ struct AppState
             {
                 quiz_name   = loaded_files[0].name;
                 quiz_author = loaded_files[0].author;
+                randomise   = quiz.randomise;
             }
 
             status_message = "Loaded " + std::to_string(num_loaded) + " questions from " + path + ".";

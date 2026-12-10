@@ -84,6 +84,7 @@ QuizFile load_quiz(const std::string& filename)
 
     if (root["name"])   quiz.name   = root["name"].as<std::string>();
     if (root["author"]) quiz.author = root["author"].as<std::string>();
+    if (root["randomise"]) quiz.randomise = root["randomise"].as<bool>();
     if (root["default-answer"])
     {
         quiz.default_answer = root["default-answer"].as<int>();

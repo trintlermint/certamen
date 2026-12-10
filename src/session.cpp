@@ -123,6 +123,7 @@ static std::pair<int,int> run_quiz(const std::string& quiz_file,
         state.questions   = std::move(quiz.questions);
         state.quiz_name   = std::move(quiz.name);
         state.quiz_author = std::move(quiz.author);
+        state.randomise   = quiz.randomise;
     }
     catch (const std::exception& e)
     {
