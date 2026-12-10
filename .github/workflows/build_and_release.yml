@@ -73,9 +73,8 @@ jobs:
           path: certamen-macos-x64.tar.gz
 
   build-windows:
-    name: Build on Windows (optional)
+    name: Build on Windows
     runs-on: windows-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -98,7 +97,7 @@ jobs:
         run: cmake --build --preset release --config Release
 
       - name: Package
-        shell: powershell
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Path certamen-windows-x64 -Force | Out-Null
           Copy-Item build/bin/Release/certamen.exe certamen-windows-x64/
@@ -114,7 +113,7 @@ jobs:
 
   create-release:
     name: Create Release
-    needs: [build-linux, build-macos]
+    needs: [build-linux, build-macos, build-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
