@@ -101,7 +101,8 @@ jobs:
         shell: powershell
         run: |
           New-Item -ItemType Directory -Path certamen-windows-x64 -Force | Out-Null
-          Copy-Item build/bin/certamen.exe certamen-windows-x64/
+          Copy-Item build/bin/Release/certamen.exe certamen-windows-x64/
+          Copy-Item build/bin/Release/*.dll certamen-windows-x64/
           Copy-Item templates/example_quiz.yaml certamen-windows-x64/
           Compress-Archive -Path certamen-windows-x64 -DestinationPath certamen-windows-x64.zip -Force
 
